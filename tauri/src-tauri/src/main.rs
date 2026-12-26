@@ -9467,10 +9467,43 @@ fn set_windows_app_user_model_id() {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn register_windows_notification_identity() {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+
+    let result = (|| -> std::io::Result<()> {
+        let executable = std::env::current_exe()?;
+        let directory = executable.parent().ok_or_else(|| std::io::Error::other("Executable directory is unavailable"))?;
+        let candidates = [
+            directory.join("resources").join("icons").join("notification.png"),
+            directory.join("icons").join("notification.png"),
+            directory.join("notification.png"),
+        ];
+        let icon = candidates
+            .iter()
+            .find(|path| path.is_file())
+            .cloned()
+            .unwrap_or_else(|| executable.clone());
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let (key, _) = hkcu.create_subkey(r"Software\\Classes\\AppUserModelId\\com.gamooda.rewarddock")?;
+        key.set_value("DisplayName", &"RewardDock")?;
+        key.set_value("IconUri", &icon.to_string_lossy().to_string())?;
+        key.set_value("IconBackgroundColor", &"FF6441A5")?;
+        Ok(())
+    })();
+
+    if let Err(error) = result {
+        logging::write("WARNING", format!("Windows notification registration failed: {}", error));
+    }
+}
+
 fn main() {
     logging::initialize();
     #[cfg(target_os = "windows")]
     set_windows_app_user_model_id();
+    #[cfg(target_os = "windows")]
+    register_windows_notification_identity();
     logging::write("INFO", "RewardDock process starting");
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
