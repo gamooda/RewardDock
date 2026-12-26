@@ -62,7 +62,7 @@ jobs:
           $app = Get-Content tauri/src-tauri/src/main.rs -Raw
           if ($app -notmatch 'start_portable_uninstaller' -or $app -notmatch 'mode.*portable') { throw "Portable uninstall command is missing." }
           $uninstaller = Get-Content tauri/src-tauri/scripts/portable-uninstall.ps1 -Raw
-          foreach ($ownedPath in @('RewardDock.exe','config.json','kick.session','.RewardDock.update.zip','.RewardDock.update.exe','cookies','cache','logs','history')) {
+          foreach ($ownedPath in @('RewardDock.exe','config.json','kick.session','.RewardDock.update.zip','.RewardDock.update.exe','cookies','cache','logs','history','resources')) {
             if (-not $uninstaller.Contains($ownedPath)) { throw "Portable uninstaller does not remove $ownedPath." }
           }
           if ($uninstaller -match 'Remove-Item\s+-LiteralPath\s+\$InstallDir\s+-Recurse') { throw "Portable uninstaller must not recursively delete the entire application folder." }
@@ -94,8 +94,10 @@ jobs:
           Pop-Location
           $exe = "tauri/src-tauri/target/release/reward-dock.exe"
           if (-not (Test-Path $exe)) { throw "Portable executable was not created." }
-          Copy-Item $exe "dist/RewardDock.exe" -Force
-          Compress-Archive -Path "dist/RewardDock.exe" -DestinationPath "dist/RewardDock.zip" -CompressionLevel Optimal -Force
+          New-Item -ItemType Directory -Force "dist/portable/resources/icons" | Out-Null
+          Copy-Item $exe "dist/portable/RewardDock.exe" -Force
+          Copy-Item "tauri/src-tauri/icons/notification.png" "dist/portable/resources/icons/notification.png" -Force
+          Compress-Archive -Path "dist/portable/*" -DestinationPath "dist/RewardDock.zip" -CompressionLevel Optimal -Force
           if ((Get-Item "dist/RewardDock.zip").Length -lt 100000) { throw "Portable ZIP archive is unexpectedly small." }
 
       - name: Build Windows installer
