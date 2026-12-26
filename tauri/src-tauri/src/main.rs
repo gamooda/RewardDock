@@ -8373,7 +8373,7 @@ async fn install_update_inner(state: &AppState) -> Result<Value, String> {
     }
     let icon_index = (0..archive.len()).find(|index| {
         archive.by_index(*index)
-            .map(|entry| !entry.is_dir() && entry.name().replace('\\\\', "/").ends_with("resources/icons/notification.png"))
+            .map(|entry| !entry.is_dir() && entry.name().replace('\\', "/").ends_with("resources/icons/notification.png"))
             .unwrap_or(false)
     }).ok_or("В ZIP-архиве отсутствует resources/icons/notification.png.")?;
     let mut icon_entry = archive.by_index(icon_index)
@@ -8386,7 +8386,7 @@ async fn install_update_inner(state: &AppState) -> Result<Value, String> {
     icon_entry.read_to_end(&mut icon_data)
         .map_err(|error| format!("Не удалось распаковать иконку уведомлений: {}", error))?;
     drop(icon_entry);
-    if icon_data.len() as u64 != icon_size || !icon_data.starts_with(b"\\x89PNG\\r\\n\\x1a\\n") {
+    if icon_data.len() as u64 != icon_size || !icon_data.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("PNG иконка уведомлений повреждена.".to_string());
     }
     let icon_directory = exe_dir.join("resources").join("icons");
