@@ -17,7 +17,8 @@ $directories = @(
     'cookies',
     'cache',
     'logs',
-    'history'
+    'history',
+    'resources'
 )
 foreach ($name in $files) {
     $target = Join-Path $InstallDir $name
