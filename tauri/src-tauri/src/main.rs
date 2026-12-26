@@ -9485,11 +9485,6 @@ fn main() {
             let app_handle = app.handle().clone();
             let app_state = AppState::new(app_handle).map_err(std::io::Error::other)?;
             app.manage(app_state);
-            if let (Some(window), Some(icon)) = (app.get_webview_window("main"), app.default_window_icon()) {
-                if let Err(error) = window.set_icon(icon.clone()) {
-                    logging::write("WARNING", format!("Main window icon could not be applied: {}", error));
-                }
-            }
             logging::write("INFO", "Tauri setup completed");
             let popup = WebviewWindowBuilder::new(
                 app,
