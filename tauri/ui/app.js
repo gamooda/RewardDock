@@ -218,7 +218,11 @@ const api = window.__TAURI__ && window.__TAURI__.notification;
 if (!api || !api.sendNotification || !state.appSettings.notifications_enabled) return false;
 try {
 if (!(await api.isPermissionGranted())) return false;
-api.sendNotification({title:String(title || "RewardDock"),body:String(body || "")});
+let icon = undefined;
+if (window.__TAURI__.path && window.__TAURI__.path.resolveResource) {
+try { icon = await window.__TAURI__.path.resolveResource("icons/notification.png"); } catch (error) {}
+}
+api.sendNotification({title:String(title || "RewardDock"),body:String(body || ""),icon});
 return true;
 } catch (error) {
 return false;
