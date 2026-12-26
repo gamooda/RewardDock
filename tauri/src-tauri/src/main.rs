@@ -9486,7 +9486,7 @@ fn register_windows_notification_identity() {
             .cloned()
             .unwrap_or_else(|| executable.clone());
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let (key, _) = hkcu.create_subkey(r"Software\\Classes\\AppUserModelId\\com.gamooda.rewarddock")?;
+        let (key, _) = hkcu.create_subkey(r"Software\Classes\AppUserModelId\com.gamooda.rewarddock")?;
         key.set_value("DisplayName", &"RewardDock")?;
         key.set_value("IconUri", &icon.to_string_lossy().to_string())?;
         key.set_value("IconBackgroundColor", &"FF6441A5")?;
