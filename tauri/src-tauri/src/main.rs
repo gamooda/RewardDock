@@ -9490,6 +9490,7 @@ fn register_windows_notification_identity() {
         key.set_value("DisplayName", &"RewardDock")?;
         key.set_value("IconUri", &icon.to_string_lossy().to_string())?;
         key.set_value("IconBackgroundColor", &"FF6441A5")?;
+        key.set_value("ShowInSettings", &1u32)?;
         Ok(())
     })();
 
