@@ -8362,7 +8362,6 @@ async fn install_update_inner(state: &AppState) -> Result<Value, String> {
     staged_file.sync_all().map_err(|error| format!("Не удалось сохранить новый EXE: {}", error))?;
     drop(staged_file);
     drop(entry);
-    drop(archive);
     if extracted_bytes != extracted_total_bytes {
         return Err("Распакованный EXE имеет неполный размер.".to_string());
     }
@@ -8372,6 +8371,41 @@ async fn install_update_inner(state: &AppState) -> Result<Value, String> {
     if signature != *b"MZ" {
         return Err("EXE внутри ZIP-архива не прошёл проверку сигнатуры.".to_string());
     }
+    let icon_index = (0..archive.len()).find(|index| {
+        archive.by_index(*index)
+            .map(|entry| !entry.is_dir() && entry.name().replace('\\\\', "/").ends_with("resources/icons/notification.png"))
+            .unwrap_or(false)
+    }).ok_or("В ZIP-архиве отсутствует resources/icons/notification.png.")?;
+    let mut icon_entry = archive.by_index(icon_index)
+        .map_err(|error| format!("Не удалось прочитать иконку уведомлений из ZIP: {}", error))?;
+    let icon_size = icon_entry.size();
+    if !(8..=2 * 1024 * 1024).contains(&icon_size) {
+        return Err("Размер PNG иконки уведомлений не прошёл проверку.".to_string());
+    }
+    let mut icon_data = Vec::with_capacity(icon_size as usize);
+    icon_entry.read_to_end(&mut icon_data)
+        .map_err(|error| format!("Не удалось распаковать иконку уведомлений: {}", error))?;
+    drop(icon_entry);
+    if icon_data.len() as u64 != icon_size || !icon_data.starts_with(b"\\x89PNG\\r\\n\\x1a\\n") {
+        return Err("PNG иконка уведомлений повреждена.".to_string());
+    }
+    let icon_directory = exe_dir.join("resources").join("icons");
+    fs::create_dir_all(&icon_directory)
+        .map_err(|error| format!("Не удалось создать папку иконки уведомлений: {}", error))?;
+    let staged_icon = icon_directory.join(".notification.update.png");
+    let installed_icon = icon_directory.join("notification.png");
+    fs::write(&staged_icon, &icon_data)
+        .map_err(|error| format!("Не удалось сохранить новую иконку уведомлений: {}", error))?;
+    fs::File::open(&staged_icon)
+        .and_then(|file| file.sync_all())
+        .map_err(|error| format!("Не удалось проверить запись иконки уведомлений: {}", error))?;
+    if installed_icon.exists() {
+        fs::remove_file(&installed_icon)
+            .map_err(|error| format!("Не удалось заменить старую иконку уведомлений: {}", error))?;
+    }
+    fs::rename(&staged_icon, &installed_icon)
+        .map_err(|error| format!("Не удалось установить новую иконку уведомлений: {}", error))?;
+    drop(archive);
     emit_update_progress(state, "replace", 98, downloaded_bytes, total_bytes, extracted_bytes, extracted_total_bytes, "");
     #[cfg(target_os = "windows")]
     {
