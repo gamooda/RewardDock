@@ -62,6 +62,7 @@ jobs:
           $app = Get-Content tauri/src-tauri/src/main.rs -Raw
           if ($app -notmatch 'start_portable_uninstaller' -or $app -notmatch 'mode.*portable') { throw "Portable uninstall command is missing." }
           if ($app -notmatch 'register_windows_notification_identity' -or $app -notmatch 'IconUri' -or $app -notmatch 'ShowInSettings') { throw "Windows notification identity and icon registration are missing." }
+          if ($app -notmatch 'resources/icons/notification.png' -or $app -notmatch 'PNG иконка уведомлений повреждена' -or $app -notmatch 'staged_icon') { throw "In-app updater must extract, validate, and install the notification icon resource." }
           if ((Get-Content tauri/ui/app.js -Raw) -match 'resolveResource\("icons/notification.png"\)') { throw "The notification plugin must not receive an unsupported icon option." }
           $uninstaller = Get-Content tauri/src-tauri/scripts/portable-uninstall.ps1 -Raw
           foreach ($ownedPath in @('RewardDock.exe','config.json','kick.session','.RewardDock.update.zip','.RewardDock.update.exe','cookies','cache','logs','history','resources')) {
