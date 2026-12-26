@@ -6,6 +6,7 @@ while (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue) {
 $InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
 Set-Location -LiteralPath ([System.IO.Path]::GetTempPath())
 Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'RewardDock' -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath 'HKCU:\Software\Classes\AppUserModelId\com.gamooda.rewarddock' -Recurse -Force -ErrorAction SilentlyContinue
 $files = @(
     'RewardDock.exe',
     'config.json',
